@@ -6,3 +6,5 @@ run.log
 *.log
 config.json.tmp
 state/
+state.tar.gz
+*.tar.gz

@@ -237,6 +237,7 @@ async function start() {
           if (jid.endsWith('@broadcast')) continue;
           if (jid.endsWith('@newsletter')) continue;
           const text = extractText(msg);
+          console.log('incoming', jid, 'fromMe=' + !!msg.key.fromMe, 'text=' + JSON.stringify(text).slice(0, 120));
           const cmd = parseCommand(text);
           if (cmd) {
             if (!isOwner(msg)) {
@@ -265,7 +266,7 @@ async function start() {
               nextHistory = [...history, { role: 'user', content: text }, { role: 'assistant', content: reply }].slice(-8);
             } catch (e) {
               console.error('ai_error', e?.message || e);
-              continue;
+              reply = match(text);
             }
           } else {
             reply = match(text);
