@@ -1,0 +1,8 @@
+node_modules/
+auth/
+persona.md
+bot.log
+run.log
+*.log
+config.json.tmp
+state/

@@ -1,0 +1,81 @@
+name: wa-auto
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+concurrency:
+  group: wa-auto
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      STATE_REPO: cutexora/wa-auto-state
+      RUN_MS: "19200000"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Restore runtime state
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          set -e
+          git clone --depth 1 "https://x-access-token:${GH_PAT}@github.com/${STATE_REPO}.git" state
+          mkdir -p auth
+          [ -d state/auth ] && cp -a state/auth/. auth/ || true
+          [ -f state/config.json ] && cp -f state/config.json config.json || true
+          [ -f state/persona.md ] && cp -f state/persona.md persona.md || true
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run bot
+        id: run
+        run: |
+          set +e
+          RUN_S=$(( RUN_MS / 1000 ))
+          echo "Running bot for ${RUN_S}s"
+          timeout -s INT -k 30 "${RUN_S}s" node index.js 2>&1 | tee run.log
+          echo "bot exit: $?"
+          if grep -q 'WhatsApp connected' run.log; then
+            echo "connected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "connected=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save runtime state
+        if: always()
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          set -e
+          mkdir -p state/auth
+          rsync -a --delete auth/ state/auth/ || { rm -rf state/auth && mkdir -p state/auth && cp -a auth/. state/auth/; }
+          [ -f config.json ] && cp -f config.json state/config.json || true
+          [ -f persona.md ] && cp -f persona.md state/persona.md || true
+          cd state
+          git add -A
+          git -c user.name='wa-auto-bot' -c user.email='wa-auto@users.noreply.github.com' commit -m "state: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "no changes"
+          git push "https://x-access-token:${GH_PAT}@github.com/${STATE_REPO}.git" HEAD:main
+
+      - name: Re-dispatch next run
+        if: always() && steps.run.outputs.connected == 'true'
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.GH_PAT }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/wa.yml/dispatches" \
+            -d '{"ref":"main"}'

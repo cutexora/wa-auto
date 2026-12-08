@@ -1,0 +1,32 @@
+{
+  "enabled": true,
+  "aiEnabled": true,
+  "prefix": "!",
+  "owners": [],
+  "replyGroups": false,
+  "defaultReply": "",
+  "rules": [
+    {
+      "keywords": [
+        "hi",
+        "hello",
+        "hey"
+      ],
+      "reply": "Hi! Main abhi busy hoon, thodi der me reply karunga."
+    },
+    {
+      "keywords": [
+        "price",
+        "rate",
+        "kitna"
+      ],
+      "reply": "Price details ke liye thoda wait karo, main check karke batata hoon."
+    },
+    {
+      "keywords": [
+        "Hmm"
+      ],
+      "reply": "💞💞"
+    }
+  ]
+}
